@@ -29,6 +29,8 @@ export default function DashboardPage() {
                     <div className="navbar-links">
                         <Link href="/interview" className="navbar-link">Practice</Link>
                         <Link href="/results?demo=1" className="navbar-link">Last Results</Link>
+                        <Link href="/roadmap" className="navbar-link">Roadmap</Link>
+                        <Link href="/consistency" className="navbar-link">Consistency</Link>
                     </div>
                     <Link href="/interview" className="btn btn-primary btn-sm">Start Practice →</Link>
                 </div>
@@ -42,7 +44,7 @@ export default function DashboardPage() {
                         <div>
                             <div className="section-tag" style={{ display: 'inline-flex', marginBottom: '10px' }}>✦ Career Dashboard</div>
                             <h1 className="page-title" style={{ marginBottom: '6px', textAlign: 'left' }}>Welcome back 👋</h1>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>Track your growth, review your strengths, and prepare for what's next.</p>
+                            <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>Track your growth, review your strengths, and prepare for what&apos;s next.</p>
                         </div>
                         <Link href="/interview" className="btn btn-primary">🎙️ New Mock Interview</Link>
                     </div>
@@ -158,7 +160,9 @@ export default function DashboardPage() {
                                 <div style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '2px', color: 'var(--accent-violet-light)', marginBottom: '16px' }}>⚡ Quick Actions</div>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                     <Link href="/interview" className="btn btn-primary" style={{ justifyContent: 'center', textDecoration: 'none' }}>🎙️ Practice Interview</Link>
+                                    <Link href="/roadmap" className="btn btn-primary" style={{ justifyContent: 'center', textDecoration: 'none', background: 'linear-gradient(135deg, var(--accent-cyan), var(--accent-green))' }}>🗺️ View Learning Roadmap</Link>
                                     <Link href="/results?demo=1" className="btn btn-secondary" style={{ justifyContent: 'center', textDecoration: 'none', fontSize: '13px' }}>📊 Full Analysis Report</Link>
+                                    <Link href="/consistency" className="btn btn-secondary" style={{ justifyContent: 'center', textDecoration: 'none', fontSize: '13px', background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(124,58,237,0.25)' }}>🔍 Consistency Checker</Link>
                                 </div>
                             </div>
 
@@ -184,7 +188,7 @@ export default function DashboardPage() {
                         <div style={{ fontSize: '48px', marginBottom: '16px' }}>🎯</div>
                         <div style={{ fontSize: '22px', fontWeight: '700', marginBottom: '10px' }}>Career Readiness Score: <span style={{ color: 'var(--accent-green)' }}>80 / 100</span></div>
                         <div style={{ fontSize: '15px', color: 'var(--text-secondary)', maxWidth: '560px', margin: '0 auto 24px', lineHeight: '1.7' }}>
-                            You're making great progress! Complete 2 more practice sessions and the recommended courses to push your readiness score above 90 and become a top-tier candidate.
+                            You&apos;re making great progress! Complete 2 more practice sessions and the recommended courses to push your readiness score above 90 and become a top-tier candidate.
                         </div>
                         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
                             <Link href="/interview" className="btn btn-cyan">Continue Practicing 🚀</Link>

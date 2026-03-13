@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { initFaceDetector, analyzeFrame as mlAnalyzeFrame, disposeFaceDetector } from './faceAnalyzer';
+import { initFaceDetector, analyzeFrame as mlAnalyzeFrame, disposeFaceDetector, getDetectorEngine } from './faceAnalyzer';
 
 const questionBank = {
     behavioral: [
@@ -105,21 +105,51 @@ export default function InterviewPage() {
 
     const requestCamera = async () => {
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 1280, min: 640 },
+                    height: { ideal: 720, min: 480 },
+                    facingMode: 'user',
+                    frameRate: { ideal: 30, min: 15 },
+                },
+                audio: true,
+            });
             streamRef.current = stream;
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
-                videoRef.current.play();
+                // Wait for video to have real dimensions before declaring ready
+                await new Promise(resolve => {
+                    const v = videoRef.current;
+                    if (v.readyState >= 2 && v.videoWidth > 0) { resolve(); return; }
+                    const onReady = () => { v.removeEventListener('loadeddata', onReady); resolve(); };
+                    v.addEventListener('loadeddata', onReady);
+                    v.play().catch(() => { });
+                    setTimeout(resolve, 3000); // safety timeout
+                });
             }
             setPhase('setup');
             setCameraError('');
+            // Load face-api models in background
+            setDetectorStatus('loading');
+            initFaceDetector().then(success => {
+                setDetectorReady(success);
+                setDetectorStatus(success ? 'ready' : 'failed');
+                if (!success) console.warn('[InterviewPage] Face detector failed to load — using score fallback');
+            });
         } catch (err) {
-            setCameraError('Camera/Mic access denied. Please allow access in your browser settings and try again.');
+            console.error('[Camera] Error:', err);
+            setCameraError(
+                err.name === 'NotAllowedError'
+                    ? 'Camera/Mic access denied. Click the camera icon in your browser address bar and allow access.'
+                    : err.name === 'NotFoundError'
+                        ? 'No camera found. Please connect a webcam and try again.'
+                        : 'Camera error: ' + err.message
+            );
         }
     };
 
     const analyzeFrame = useCallback(async () => {
-        if (!videoRef.current || !canvasRef.current) return;
+        if (!videoRef.current) return;
         try {
             const result = await mlAnalyzeFrame(
                 videoRef.current,
@@ -131,27 +161,6 @@ export default function InterviewPage() {
         } catch (e) {
             console.warn('[analyzeFrame] error:', e.message);
         }
-    }, []);
-
-    const speakQuestion = useCallback((text) => {
-        if (!window.speechSynthesis) return;
-        window.speechSynthesis.cancel();
-        setIsSpeaking(true);
-        setAiThinking(false);
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.rate = 0.88;
-        utterance.pitch = 1.05;
-        utterance.volume = 1;
-        const trySpeak = () => {
-            const voices = window.speechSynthesis.getVoices();
-            const v = voices.find(v => (v.name.includes('Samantha') || v.name.includes('Victoria') || v.name.includes('Google UK English Female') || (v.lang === 'en-US' && v.name.includes('Female')))) || voices.find(v => v.lang.startsWith('en'));
-            if (v) utterance.voice = v;
-            utterance.onend = () => { setIsSpeaking(false); startListening(); };
-            utterance.onerror = () => { setIsSpeaking(false); startListening(); };
-            window.speechSynthesis.speak(utterance);
-        };
-        if (window.speechSynthesis.getVoices().length > 0) { trySpeak(); }
-        else { window.speechSynthesis.addEventListener('voiceschanged', trySpeak, { once: true }); setTimeout(trySpeak, 500); }
     }, []);
 
     const startListening = useCallback(() => {
@@ -185,12 +194,33 @@ export default function InterviewPage() {
         } catch (e) { console.error(e); }
     }, []);
 
+    const speakQuestion = useCallback((text) => {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        setIsSpeaking(true);
+        setAiThinking(false);
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.88;
+        utterance.pitch = 1.05;
+        utterance.volume = 1;
+        const trySpeak = () => {
+            const voices = window.speechSynthesis.getVoices();
+            const v = voices.find(v => (v.name.includes('Samantha') || v.name.includes('Victoria') || v.name.includes('Google UK English Female') || (v.lang === 'en-US' && v.name.includes('Female')))) || voices.find(v => v.lang.startsWith('en'));
+            if (v) utterance.voice = v;
+            utterance.onend = () => { setIsSpeaking(false); startListening(); };
+            utterance.onerror = () => { setIsSpeaking(false); startListening(); };
+            window.speechSynthesis.speak(utterance);
+        };
+        if (window.speechSynthesis.getVoices().length > 0) { trySpeak(); }
+        else { window.speechSynthesis.addEventListener('voiceschanged', trySpeak, { once: true }); setTimeout(trySpeak, 500); }
+    }, [startListening]);
+
     const stopListening = () => {
         if (recognitionRef.current) { try { recognitionRef.current.stop(); } catch (e) { } }
         setIsListening(false);
     };
 
-    const startInterview = async () => {
+    const startInterview = () => {
         const qs = questionBank[config.type] || questionBank.behavioral;
         setQuestions(qs);
         setCurrent(0);
@@ -203,16 +233,11 @@ export default function InterviewPage() {
         videoMetricsRef.current = { eyeContact: 0, faceDetected: false, confidence: 0, posture: 'Calibrating...', history: [] };
         setVideoMetrics(videoMetricsRef.current);
 
-        // Initialize ML face detector in background
-        setDetectorStatus('loading');
-        initFaceDetector().then(success => {
-            setDetectorReady(success);
-            setDetectorStatus(success ? 'ready' : 'failed');
-        });
-
         timerRef.current = setInterval(() => setTimer(t => t + 1), 1000);
-        // Start analysis at 800ms intervals for smooth updates
-        analyzeRef.current = setInterval(analyzeFrame, 800);
+        // 1500ms interval — gives enough time per detection pass (320px inputSize)
+        analyzeRef.current = setInterval(analyzeFrame, 1500);
+        // Kick off first frame immediately after a short stabilise delay
+        setTimeout(analyzeFrame, 1800);
 
         if (streamRef.current) {
             try { const rec = new MediaRecorder(streamRef.current); rec.start(); recorderRef.current = rec; } catch (e) { }
@@ -480,13 +505,26 @@ export default function InterviewPage() {
                             <span style={{ fontWeight: '700', color: postureGood ? 'var(--accent-green)' : 'var(--accent-amber)' }}>{videoMetrics.posture || 'Detecting...'}</span>
                         </div>
 
-                        {/* ML Detector status */}
+                        {/* Face detection engine status */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: 'var(--text-muted)', padding: '8px 12px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px' }}>
-                            <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: detectorStatus === 'ready' ? 'var(--accent-green)' : detectorStatus === 'loading' ? 'var(--accent-amber)' : detectorStatus === 'failed' ? '#f87171' : 'var(--text-muted)', animation: detectorStatus === 'loading' ? 'pulse 1s infinite' : 'none', flexShrink: 0 }} />
-                            {detectorStatus === 'loading' && 'Calibrating AI Vision...'}
-                            {detectorStatus === 'ready' && 'ML Face Detection Active'}
-                            {detectorStatus === 'failed' && 'Heuristic Mode (no WebGL)'}
-                            {detectorStatus === 'idle' && 'Vision: Standby'}
+                            <div style={{
+                                width: '7px', height: '7px', borderRadius: '50%', flexShrink: 0,
+                                background:
+                                    detectorStatus === 'ready' ? (videoMetrics.faceDetected ? 'var(--accent-green)' : 'var(--accent-amber)') :
+                                        detectorStatus === 'loading' ? 'var(--accent-amber)' :
+                                            detectorStatus === 'failed' ? '#f87171' : 'rgba(255,255,255,0.2)',
+                                animation: detectorStatus === 'loading' || (detectorStatus === 'ready' && !videoMetrics.faceDetected) ? 'pulse 1s infinite' : 'none',
+                                boxShadow: detectorStatus === 'ready' && videoMetrics.faceDetected ? '0 0 6px var(--accent-green)' : 'none',
+                            }} />
+                            {detectorStatus === 'loading' && '⬇️ Loading Face Detection…'}
+                            {detectorStatus === 'ready' && videoMetrics.faceDetected && (
+                                getDetectorEngine() === 'mediapipe'
+                                    ? '✅ MediaPipe Iris Tracking Active'
+                                    : '✅ BlazeFace Detection Active'
+                            )}
+                            {detectorStatus === 'ready' && !videoMetrics.faceDetected && '🔍 Searching for face…'}
+                            {detectorStatus === 'failed' && '⚠️ Detection unavailable — check internet'}
+                            {detectorStatus === 'idle' && '📷 Face Detector: Standby'}
                         </div>
 
                         {/* Eye contact history sparkline */}

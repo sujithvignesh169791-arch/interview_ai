@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
 
 const features = [
   {
@@ -34,18 +35,20 @@ const features = [
     desc: 'Your best spoken answers are converted into polished resume bullet points you can inject directly into your CV.'
   },
   {
-    icon: '🚀',
-    color: 'rgba(139,92,246,0.15)',
-    title: 'Career Pathway Navigator',
-    desc: 'Performance trends across sessions reveal which roles you are naturally strongest for, with salary ranges and pathways.'
+    icon: '🔍',
+    color: 'rgba(124,58,237,0.15)',
+    title: 'Resume vs Interview Consistency',
+    desc: 'NLP-powered checker that finds gaps, exaggerations, and missed metrics between your resume and spoken answers — with per-answer scores.'
   },
 ];
+
 
 const roles = ['Software Engineer', 'Data Scientist', 'Product Manager', 'UI/UX Designer', 'Marketing Manager', 'Business Analyst'];
 
 export default function HomePage() {
   const [activeRole, setActiveRole] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+  const { user, logout } = useAuth();
 
   useEffect(() => {
     const interval = setInterval(() => setActiveRole(r => (r + 1) % roles.length), 2000);
@@ -70,9 +73,30 @@ export default function HomePage() {
           <div className="navbar-links">
             <Link href="/interview" className="navbar-link">Practice</Link>
             <Link href="/dashboard" className="navbar-link">Dashboard</Link>
+            <Link href="/roadmap" className="navbar-link">Roadmap</Link>
+            <Link href="/consistency" className="navbar-link">Consistency</Link>
             <Link href="/results?demo=1" className="navbar-link">Results</Link>
           </div>
-          <Link href="/interview" className="btn btn-primary btn-sm">Start Practice →</Link>
+          <div className="navbar-auth">
+            {user ? (
+              <>
+                <div className="navbar-user-chip">
+                  <span className="navbar-user-avatar">
+                    {user.username.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="navbar-username">{user.username}</span>
+                </div>
+                <button onClick={logout} className="btn btn-secondary btn-sm" id="logout-btn">
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="btn btn-secondary btn-sm">Sign In</Link>
+                <Link href="/register" className="btn btn-primary btn-sm">Get Started →</Link>
+              </>
+            )}
+          </div>
         </div>
       </nav>
 

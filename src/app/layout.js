@@ -1,4 +1,5 @@
 import './globals.css';
+import { AuthProvider } from '@/context/AuthContext';
 
 export const metadata = {
   title: 'InterviewAI – AI-Driven Mock Interview Simulator',
@@ -15,7 +16,9 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <div className="mesh-bg" />
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

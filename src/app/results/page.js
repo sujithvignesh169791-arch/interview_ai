@@ -108,9 +108,9 @@ export default function ResultsPage() {
     const faceDetectedPct = vidValues.length ? Math.round((vidValues.filter(v => v.faceDetected).length / vidValues.length) * 100) : 0;
 
     const tabs = session.hasVideoAnalysis
-        ? ['overview', 'video', 'feedback', 'courses', 'resume', 'pathways']
-        : ['overview', 'feedback', 'courses', 'resume', 'pathways'];
-    const tabLabels = { overview: '📊 Overview', video: '🎥 Video Analysis', feedback: '💬 Feedback', courses: '🎓 Courses', resume: '📄 Resume', pathways: '🚀 Pathways' };
+        ? ['overview', 'video', 'feedback', 'courses', 'resume', 'pathways', 'consistency']
+        : ['overview', 'feedback', 'courses', 'resume', 'pathways', 'consistency'];
+    const tabLabels = { overview: '📊 Overview', video: '🎥 Video Analysis', feedback: '💬 Feedback', courses: '🎓 Courses', resume: '📄 Resume', pathways: '🚀 Pathways', consistency: '🔍 Consistency' };
 
     return (
         <>
@@ -152,7 +152,7 @@ export default function ResultsPage() {
                                 </div>
                                 <div style={{ fontSize: '20px', fontWeight: '700', color: gradeColor, marginTop: '16px' }}>{grade}</div>
                                 <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                                    <span className="tag tag-violet">📝 {Object.keys(session.answers || {}).length} Q's</span>
+                                    <span className="tag tag-violet">📝 {Object.keys(session.answers || {}).length} Q&apos;s</span>
                                     <span className="tag tag-cyan">⏱ {formatTimer(session.timer || 0)}</span>
                                     {session.hasVideoAnalysis && <span className="tag tag-green">🎥 Video Analyzed</span>}
                                 </div>
@@ -286,7 +286,7 @@ export default function ResultsPage() {
                                             {m.overall && <div style={{ fontSize: '28px', fontWeight: '800', color: m.overall >= 80 ? 'var(--accent-green)' : m.overall >= 60 ? 'var(--accent-amber)' : '#f87171', fontFamily: 'Space Grotesk, sans-serif' }}>{m.overall}%</div>}
                                         </div>
                                         <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '12px', padding: '16px', marginBottom: '16px', fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.7', borderLeft: '3px solid var(--border)', fontStyle: 'italic' }}>
-                                            "{answer.substring(0, 200)}{answer.length > 200 ? '...' : ''}"
+                                            &quot;{answer.substring(0, 200)}{answer.length > 200 ? '...' : ''}&quot;
                                         </div>
                                         {m.overall && (
                                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px', marginBottom: '16px' }}>
@@ -324,12 +324,20 @@ export default function ResultsPage() {
                     {/* ── COURSES TAB ── */}
                     {activeTab === 'courses' && (
                         <div className="animate-fade-up">
-                            <div className="glass-card" style={{ marginBottom: '24px', background: 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(6,182,212,0.08))' }}>
-                                <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                                    <div style={{ fontSize: '42px' }}>🎓</div>
-                                    <div><div style={{ fontSize: '18px', fontWeight: '700', marginBottom: '6px' }}>Personalized Learning Roadmap</div><div style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Courses targeting your specific skill gaps based on interview + video performance.</div></div>
+                            {/* Hero CTA to full roadmap */}
+                            <div className="glass-card" style={{ marginBottom: '24px', background: 'linear-gradient(135deg, rgba(6,182,212,0.15), rgba(16,185,129,0.1))', border: '1px solid rgba(6,182,212,0.25)' }}>
+                                <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <div style={{ fontSize: '52px' }}>🗺️</div>
+                                    <div style={{ flex: 1 }}>
+                                        <div style={{ fontSize: '20px', fontWeight: '700', marginBottom: '6px' }}>Personalized Learning Roadmap</div>
+                                        <div style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.7', maxWidth: '520px' }}>Get a full 3-phase curriculum (18 courses) tailored to your skill gaps, with XP tracking, milestone badges, and per-skill progress.</div>
+                                    </div>
+                                    <Link href="/roadmap" className="btn btn-cyan">Open Full Roadmap →</Link>
                                 </div>
                             </div>
+
+                            {/* Session-based course suggestions */}
+                            <div style={{ fontSize: '16px', fontWeight: '700', marginBottom: '16px' }}>📚 Courses Based on This Session</div>
                             {COURSES.map((c, i) => (
                                 <div key={i} className="course-card">
                                     <div className="course-thumb" style={{ background: `hsl(${i * 60 + 200}, 60%, 20%)` }}>{c.icon}</div>
@@ -339,9 +347,20 @@ export default function ResultsPage() {
                                         <div className="course-meta"><span>📅 {c.duration}</span><span>📊 {c.level}</span><span className={`course-badge ${c.free ? 'course-badge-free' : 'course-badge-paid'}`}>{c.free ? '✓ Free' : 'Paid'}</span></div>
                                         <div style={{ marginTop: '6px' }}><span className="tag tag-violet" style={{ fontSize: '11px' }}>Addresses: {c.gap}</span></div>
                                     </div>
-                                    <button className="btn btn-secondary btn-sm">View →</button>
+                                    <Link href="/roadmap" className="btn btn-secondary btn-sm">Add to Roadmap →</Link>
                                 </div>
                             ))}
+
+                            {/* Roadmap feature teaser */}
+                            <div className="glass-card" style={{ marginTop: '24px', background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.2)' }}>
+                                <div style={{ fontSize: '14px', color: 'var(--accent-amber)', fontWeight: '700', marginBottom: '8px' }}>🏆 Full Roadmap Features</div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                                    {['🌱 3-Phase Curriculum', '⚡ 18 Curated Courses', '🏆 Achievement Milestones', '📊 Skill Gap Analysis', '⭐ XP & Level System', '💾 Progress Saved Locally'].map((f, i) => (
+                                        <div key={i} style={{ fontSize: '13px', color: 'var(--text-secondary)', display: 'flex', gap: '6px', alignItems: 'center' }}>{f}</div>
+                                    ))}
+                                </div>
+                                <Link href="/roadmap" className="btn btn-primary" style={{ display: 'inline-flex' }}>Start My Learning Roadmap 🚀</Link>
+                            </div>
                         </div>
                     )}
 
@@ -371,13 +390,77 @@ export default function ResultsPage() {
                         </div>
                     )}
 
+                    {/* ── CONSISTENCY TAB ── */}
+                    {activeTab === 'consistency' && (
+                        <div className="animate-fade-up">
+                            <div className="glass-card" style={{ marginBottom: '24px', background: 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(6,182,212,0.1))', border: '1px solid rgba(124,58,237,0.25)' }}>
+                                <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <div style={{ fontSize: '52px' }}>🔍</div>
+                                    <div style={{ flex: 1 }}>
+                                        <div style={{ fontSize: '20px', fontWeight: '700', marginBottom: '8px' }}>Resume vs Interview Consistency Checker</div>
+                                        <div style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.7', maxWidth: '540px' }}>Detect gaps, exaggerations, and missed metrics between your resume and interview answers using our NLP-powered analysis engine.</div>
+                                    </div>
+                                    <Link href="/consistency" className="btn btn-primary">Open Full Checker →</Link>
+                                </div>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '24px' }}>
+                                {[
+                                    { icon: '📄', label: 'Resume Uploaded', value: 'Not yet', color: 'var(--accent-amber)', hint: 'Paste your resume in the checker' },
+                                    { icon: '💬', label: 'Answers to Check', value: `${Object.keys(session.answers || {}).length}`, color: 'var(--accent-cyan)', hint: 'From this session' },
+                                    { icon: '⚡', label: 'Quick Tip', value: 'Run Checker', color: 'var(--accent-violet-light)', hint: 'Takes ~30 seconds' },
+                                ].map((s, i) => (
+                                    <div key={i} className="glass-card" style={{ textAlign: 'center' }}>
+                                        <div style={{ fontSize: '32px', marginBottom: '8px' }}>{s.icon}</div>
+                                        <div style={{ fontFamily: 'Space Grotesk, sans-serif', fontSize: '22px', fontWeight: '700', color: s.color, marginBottom: '4px' }}>{s.value}</div>
+                                        <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{s.label}</div>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{s.hint}</div>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="glass-card" style={{ marginBottom: '24px' }}>
+                                <div style={{ fontSize: '16px', fontWeight: '700', marginBottom: '20px' }}>🛠️ What the Checker Analyses</div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+                                    {[
+                                        { icon: '🔑', title: 'Keyword Overlap', desc: 'Finds which resume skills and terms appear or are missing in your answers.' },
+                                        { icon: '📊', title: 'Metric Consistency', desc: 'Checks that numbers you cite in answers match quantified achievements on your resume.' },
+                                        { icon: '⚠️', title: 'Exaggeration Flags', desc: 'Detects overstatements like "single-handedly" not supported by your resume.' },
+                                        { icon: '🗓️', title: 'Temporal Checks', desc: 'Flags years mentioned in answers that do not align with your employment timeline.' },
+                                        { icon: '💡', title: 'New Metric Suggestions', desc: 'Metrics in your spoken answers not yet on your resume — add them to strengthen it.' },
+                                        { icon: '🎯', title: 'Per-Answer Scores', desc: 'Each answer gets an individual consistency score (0–100) so you know what to fix.' },
+                                    ].map((f, i) => (
+                                        <div key={i} style={{ padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid var(--border)' }}>
+                                            <div style={{ fontSize: '22px', marginBottom: '8px' }}>{f.icon}</div>
+                                            <div style={{ fontWeight: '700', fontSize: '14px', marginBottom: '4px' }}>{f.title}</div>
+                                            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.55' }}>{f.desc}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="glass-card" style={{ marginBottom: '24px' }}>
+                                <div style={{ fontSize: '16px', fontWeight: '700', marginBottom: '16px' }}>📋 Your Session Answers (Ready to Check)</div>
+                                {Object.entries(session.answers || {}).map(([i, answer]) => {
+                                    const q = (session.questions || [])[i];
+                                    return (
+                                        <div key={i} style={{ padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid var(--border)', marginBottom: '12px' }}>
+                                            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--accent-violet-light)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>Q{parseInt(i) + 1}: {q?.q || 'Interview Question'}</div>
+                                            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.6', fontStyle: 'italic' }}>&quot;{answer.substring(0, 140)}{answer.length > 140 ? '…' : ''}&quot;</div>
+                                        </div>
+                                    );
+                                })}
+                                <div style={{ textAlign: 'center', marginTop: '16px' }}>
+                                    <Link href="/consistency" className="btn btn-primary">🔬 Paste Resume and Run Analysis →</Link>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* ── PATHWAYS TAB ── */}
                     {activeTab === 'pathways' && (
                         <div className="animate-fade-up">
                             <div className="glass-card" style={{ marginBottom: '24px', background: 'linear-gradient(135deg, rgba(6,182,212,0.12), rgba(16,185,129,0.08))' }}>
                                 <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
                                     <div style={{ fontSize: '42px' }}>🚀</div>
-                                    <div><div style={{ fontSize: '18px', fontWeight: '700', marginBottom: '6px' }}>Career Pathway Navigator</div><div style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Roles you're best positioned for based on your performance profile.</div></div>
+                                    <div><div style={{ fontSize: '18px', fontWeight: '700', marginBottom: '6px' }}>Career Pathway Navigator</div><div style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Roles you&apos;re best positioned for based on your performance profile.</div></div>
                                 </div>
                             </div>
                             {PATHWAYS.map((p, i) => (
